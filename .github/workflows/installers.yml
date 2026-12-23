@@ -1,0 +1,42 @@
+name: Installers
+
+# Run by hand from the Actions tab, or: gh workflow run installers.yml
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, flag: --mac, os: macos-latest, app: dist/mac-arm64/DocQA.app/Contents/MacOS/DocQA }
+          - { name: windows, flag: --win, os: windows-latest, app: dist/win-unpacked/DocQA.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx electron-builder ${{ matrix.flag }} --publish never
+      - name: Check the packaged app launches
+        run: node scripts/check-app.mjs screenshot-${{ matrix.name }}.png ${{ matrix.app }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DocQA-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot-${{ matrix.name }}
+          path: screenshot-${{ matrix.name }}.png

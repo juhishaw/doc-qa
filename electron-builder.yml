@@ -8,10 +8,20 @@ files:
 asarUnpack:
   - "**/*.node"
 mac:
-  target: [dmg]
+  target:
+    - target: dmg
+      arch: [arm64, x64]
   category: public.app-category.productivity
+  # Ad-hoc signature: free, and stops macOS calling the download "damaged".
+  # Hardened runtime must stay off with it, or the app fails to launch.
+  identity: "-"
+  hardenedRuntime: false
+  artifactName: DocQA-${version}-mac-${arch}.${ext}
 win:
-  target: [nsis]
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: DocQA-${version}-windows-setup.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

@@ -79,6 +79,13 @@ export class Library {
     return { ok: true, added: fresh.length, skipped, warning }
   }
 
+  /** The stored copy of a PDF, or null if it has been removed. */
+  async read(id: number): Promise<Uint8Array | null> {
+    const doc = this.db.prepare(`SELECT file FROM documents WHERE id = ?`).get(id) as { file: string } | undefined
+    if (!doc?.file) return null
+    return fs.promises.readFile(path.join(this.dir, doc.file))
+  }
+
   remove(id: number): void {
     const doc = this.db.prepare(`SELECT file FROM documents WHERE id = ?`).get(id) as { file: string } | undefined
     if (!doc) return

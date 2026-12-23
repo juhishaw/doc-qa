@@ -29,14 +29,26 @@ Dev-only environment variables: `DOCQA_DATA_DIR` (use a separate data folder), `
 
 ## Package for other people
 
+GitHub builds and launch-tests the installers for both systems. Start it from the Actions tab, or:
+
 ```bash
-npm run dist:mac   # on a Mac: dist/DocQA-<version>.dmg
-npm run dist:win   # on Windows: dist/DocQA Setup <version>.exe
+gh workflow run installers.yml
+gh run download --name DocQA-mac       # once it finishes
+gh run download --name DocQA-windows
 ```
 
-Build each installer on its own OS. The installers are unsigned, so recipients see a warning the first time:
+To build locally instead, use `npm run dist:mac` on a Mac or `npm run dist:win` on Windows (needs a few GB free).
 
-- **Mac:** right-click DocQA in Applications, choose Open, then Open again.
+| File | For |
+| --- | --- |
+| `DocQA-<version>-mac-arm64.dmg` | Macs with an Apple chip (M1 or later) |
+| `DocQA-<version>-mac-x64.dmg` | Intel Macs |
+| `DocQA-<version>-windows-setup.exe` | Windows |
+
+The app isn't signed with a paid certificate, so recipients see a warning the first time:
+
+- **Mac:** open DocQA once and dismiss the warning. Then go to System Settings, Privacy & Security, and click
+  Open Anyway next to DocQA.
 - **Windows:** on "Windows protected your PC", click More info, then Run anyway.
 
 Recipients need 8 GB of RAM and about 5 GB of free disk. Machines with less RAM get the smaller `llama3.2:1b` model.
@@ -49,6 +61,8 @@ Recipients need 8 GB of RAM and about 5 GB of free disk. Machines with less RAM 
   reciprocal rank fusion, top 6 passages.
 - **Answering** (`src/main/core/ask.ts`): the model gets only those passages and must cite them as `[n]`,
   or reply that the documents don't contain the answer.
+- **Citations** (`src/renderer/src/components/PdfViewer.tsx`): clicking one opens the PDF at the cited page, with the
+  passage given to the model highlighted and the sentence closest to the answer darker (matched by shared words).
 - **Limits**: the library holds up to 8 GB of PDFs. Uploads past that are refused with an alert;
   past 1 GB the app warns that indexing and answers get slower.
 

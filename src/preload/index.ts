@@ -27,6 +27,7 @@ const api = {
   pickDocs: (): Promise<AddResult | null> => ipcRenderer.invoke('docs:pick'),
   addFiles: (files: File[]): Promise<AddResult> =>
     ipcRenderer.invoke('docs:add', files.map((f) => webUtils.getPathForFile(f))),
+  readDoc: (id: number): Promise<Uint8Array | null> => ipcRenderer.invoke('docs:read', id),
   removeDoc: (id: number): Promise<void> => ipcRenderer.invoke('docs:remove', id),
   retryDoc: (id: number): Promise<void> => ipcRenderer.invoke('docs:retry', id),
   onDocsChanged: (cb: () => void) => on('docs:changed', cb),

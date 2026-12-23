@@ -3,6 +3,7 @@ import type { AddResult, ChatSummary, DocInfo, Message, Usage } from '../../../s
 import Sidebar from './Sidebar'
 import Chat from './Chat'
 import Modal from './Modal'
+import PdfViewer, { type Reference } from './PdfViewer'
 
 export default function Workspace() {
   const [docs, setDocs] = useState<DocInfo[]>([])
@@ -12,6 +13,7 @@ export default function Workspace() {
   const [messages, setMessages] = useState<Message[]>([])
   const [alert, setAlert] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [reference, setReference] = useState<Reference | null>(null)
   const [dragging, setDragging] = useState(false)
   const dragDepth = useRef(0)
 
@@ -47,6 +49,7 @@ export default function Workspace() {
   }
 
   async function openChat(id: number | null) {
+    setReference(null)
     setChatId(id)
     setMessages(id === null ? [] : await window.api.messages(id))
   }
@@ -59,7 +62,7 @@ export default function Workspace() {
 
   return (
     <div
-      className="workspace"
+      className={`workspace ${reference ? 'with-viewer' : ''}`}
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         dragDepth.current++
@@ -95,11 +98,14 @@ export default function Workspace() {
         isIndexing={docs.some((d) => d.status === 'queued' || d.status === 'indexing')}
         onPick={async () => handleAdd(await window.api.pickDocs())}
         onMessages={setMessages}
+        onReference={setReference}
         onChatCreated={async (id) => {
           setChatId(id)
           await loadChats()
         }}
       />
+
+      {reference && <PdfViewer reference={reference} onClose={() => setReference(null)} />}
 
       {dragging && (
         <div className="drop-overlay">

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Message, Source } from '../../../shared/types'
+import { claimFor } from '../highlight'
+import type { Reference } from './PdfViewer'
 
 interface Props {
   chatId: number | null
@@ -8,44 +10,56 @@ interface Props {
   isIndexing: boolean
   onPick: () => void
   onMessages: (m: Message[]) => void
+  onReference: (r: Reference) => void
   onChatCreated: (id: number) => void
 }
 
-/** Turns "[1]" markers in an answer into citation chips that show the passage on hover. */
-function withCitations(text: string, sources: Source[]): ReactNode[] {
+/** Turns "[1]" markers in an answer into citation buttons that open the PDF at the cited passage. */
+function withCitations(text: string, sources: Source[], onReference: Props['onReference']): ReactNode[] {
   const byN = new Map(sources.map((s) => [s.n, s]))
+  let read = ''
   return text.split(/(\[\d+\])/g).map((part, i) => {
+    read += part
     const m = part.match(/^\[(\d+)\]$/)
     const s = m ? byN.get(Number(m[1])) : undefined
     if (!s) return part
+    // Only the text up to this marker, so each citation points at its own sentence.
+    const claim = claimFor(read, s.n, true)
     return (
-      <span key={i} className="cite" tabIndex={0} title={`${s.docName}, page ${s.page}\n\n${s.text}`}>
+      <button
+        key={i}
+        className="cite"
+        title={`${s.docName}, page ${s.page}\n\n${s.text}`}
+        aria-label={`Show source ${s.n}: ${s.docName}, page ${s.page}`}
+        onClick={() => onReference({ source: s, claim })}
+      >
         {s.n}
-      </span>
+      </button>
     )
   })
 }
 
-function SourceList({ sources }: { sources: Source[] }) {
-  const [open, setOpen] = useState<number | null>(null)
-  if (!sources.length) return null
+function SourceList({ message, onReference }: { message: Message; onReference: Props['onReference'] }) {
+  if (!message.sources.length) return null
   return (
     <div className="sources">
-      {sources.map((s) => (
-        <div key={s.n} className="source">
-          <button className="source-head" onClick={() => setOpen(open === s.n ? null : s.n)}>
-            <span className="cite">{s.n}</span>
-            <span className="source-name">{s.docName}</span>
-            <span className="muted small">page {s.page}</span>
-          </button>
-          {open === s.n && <blockquote>{s.text}</blockquote>}
-        </div>
+      {message.sources.map((s) => (
+        <button
+          key={s.n}
+          className="source-head"
+          title="Show in document"
+          onClick={() => onReference({ source: s, claim: claimFor(message.content, s.n) })}
+        >
+          <span className="cite">{s.n}</span>
+          <span className="source-name">{s.docName}</span>
+          <span className="muted small">page {s.page}</span>
+        </button>
       ))}
     </div>
   )
 }
 
-export default function Chat({ chatId, messages, hasReadyDocs, isIndexing, onPick, onMessages, onChatCreated }: Props) {
+export default function Chat({ chatId, messages, hasReadyDocs, isIndexing, onPick, onMessages, onReference, onChatCreated }: Props) {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -121,8 +135,8 @@ export default function Chat({ chatId, messages, hasReadyDocs, isIndexing, onPic
         )}
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role}`}>
-            <div className="bubble">{m.role === 'assistant' ? withCitations(m.content, m.sources) : m.content}</div>
-            {m.role === 'assistant' && <SourceList sources={m.sources} />}
+            <div className="bubble">{m.role === 'assistant' ? withCitations(m.content, m.sources, onReference) : m.content}</div>
+            {m.role === 'assistant' && <SourceList message={m} onReference={onReference} />}
           </div>
         ))}
         {streaming !== null && (

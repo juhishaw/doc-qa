@@ -42,6 +42,10 @@ function createWindow(): void {
       sandbox: false
     }
   })
+  // On Mac the app outlives its window; background indexing must not message a closed one.
+  win.on('closed', () => {
+    win = null
+  })
   // Links never open inside the app window.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
@@ -93,6 +97,7 @@ app.whenReady().then(() => {
     })
     return res.canceled ? null : library.add(res.filePaths)
   })
+  ipcMain.handle('docs:read', (_e, id: number) => library.read(id))
   ipcMain.handle('docs:remove', (_e, id: number) => library.remove(id))
   ipcMain.handle('docs:retry', (_e, id: number) => library.retry(id))
 
